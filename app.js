@@ -101,13 +101,53 @@
         avanzar();
       };
       if (!multilinea) campo.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); siguiente(); } });
-      pintar(titulo, cabecera, campo,
-        el("p", { class: "microfono" }, "Toca el micrófono 🎤 del teclado y habla."),
+      const hablar = Reconocer ? botonHablar(campo, multilinea, error) : null;
+      pintar(titulo, cabecera, campo, hablar,
+        el("p", { class: "microfono" }, hablar ? "Pulsa «Hablar», di la respuesta y mira lo que he entendido. También puedes escribir."
+          : "Toca el micrófono 🎤 del teclado y habla."),
         lectura, error, boton("Siguiente", siguiente, "grande principal"), pie);
       mostrar();
-      campo.focus();
+      if (!hablar) campo.focus(); // con el botón Hablar no se abre el teclado: taparía la pantalla
     };
     pintarPaso();
+  }
+
+  // Botón «Hablar»: dictado de Chrome (Aitor, 08/12: su teclado Samsung no tiene micrófono).
+  // Necesita internet; el audio lo procesa Google, como el dictado del teclado. Lo oído se escribe
+  // en la casilla (en las largas se añade detrás) y se puede corregir a mano antes de seguir.
+  const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const FALLOS_VOZ = {
+    "not-allowed": "Falta el permiso del micrófono: toca el candado junto a la dirección → Permisos → Micrófono → Permitir.",
+    "service-not-allowed": "Falta el permiso del micrófono: toca el candado junto a la dirección → Permisos → Micrófono → Permitir.",
+    network: "Sin internet no puedo entender la voz. Escribe la respuesta o prueba cuando tengas cobertura.",
+    "no-speech": "No te he oído. Pulsa «Hablar» y habla otra vez.",
+    "audio-capture": "No encuentro el micrófono del móvil.",
+  };
+  function botonHablar(campo, añadir, error) {
+    let escucha = null;
+    const reposo = "🎤 Hablar";
+    const b = boton(reposo, () => {
+      if (escucha) { escucha.stop(); return; }
+      const antes = añadir && campo.value.trim() ? campo.value.trim() + " " : "";
+      escucha = new Reconocer();
+      escucha.lang = "es-ES";
+      escucha.interimResults = true;
+      escucha.maxAlternatives = 1;
+      escucha.onresult = (e) => {
+        let t = "";
+        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+        campo.value = antes + t.trim();
+        campo.dispatchEvent(new Event("input"));
+      };
+      escucha.onerror = (e) => { if (e.error !== "aborted") error.textContent = FALLOS_VOZ[e.error] || `No he podido escuchar (${e.error}).`; };
+      escucha.onend = () => { escucha = null; b.textContent = reposo; b.classList.remove("escuchando"); };
+      try {
+        escucha.start();
+        b.textContent = "🔴 Escuchando… (pulsa para parar)";
+        b.classList.add("escuchando");
+      } catch (e) { escucha = null; error.textContent = "No he podido abrir el micrófono."; }
+    }, "grande hablar");
+    return b;
   }
 
   // Tipos de respuesta que hay que entender

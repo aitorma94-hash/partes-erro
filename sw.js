@@ -1,7 +1,7 @@
 // Guarda la app en el móvil para que funcione sin cobertura (en obra, en un sótano…).
 // Responde con lo guardado y, si hay red, lo actualiza para la próxima vez.
 // Al cambiar cualquier archivo, sube VERSION para que los móviles cojan lo nuevo.
-const VERSION = "partes-erro-1";
+const VERSION = "partes-erro-2";
 const ARCHIVOS = ["./", "index.html", "estilo.css", "app.js", "interpretar.js", "partes.js", "rellenar_pdf.js",
   "manifest.webmanifest", "icono-192.png", "icono-512.png", "plantillas/parte_semanal.pdf", "plantillas/parte_diario.pdf"];
 
